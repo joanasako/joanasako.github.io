@@ -25,24 +25,31 @@ const R=(()=>{
  S.pin=(w,h)=>{const o=[-3.55,1.62,5.775],e=[7.1/w,0,0],d=[0,0,-4.05/h],v=(r,q,i)=>r[0]*q[0]+r[1]*q[1]+r[2]*q[2]+i*r[3];const col=(q,i)=>{const x=v(VP[0],q,i),y=v(VP[1],q,i),c=v(VP[3],q,i);return[(x+c)/2*S.W,(c-y)/2*S.H,0,c]};
   const m=[...col(e,0),...col(d,0),0,0,1,0,...col(o,1)],k=m[15];return'matrix3d('+m.map(q=>+(q/k).toFixed(8)).join()+')'};
  S.pick=(x,y)=>{if(!ax)return null;const nx=(x/S.W*2-1-cur.sx)*S.th,ny=(1-y/S.H*2-cur.sy)*S.tv,d=norm(add(add(ax.f,ax.r,nx),ax.u,ny));let best=null,bt=1e9;
-  for(const g of Object.values(G)){let a=0,b=1e9;for(let i=0;i<3;i++){let q=(g.mn[i]-ax.p[i])/d[i],w=(g.mx[i]-ax.p[i])/d[i];if(q>w)[q,w]=[w,q];a=Math.max(a,q);b=Math.min(b,w)}if(a<=b&&a<bt&&g.n!='wall'&&g.n!='kshelf'&&!g.out){bt=a;best=g.n}}return best};
+  for(const g of Object.values(G)){let a=0,b=1e9;for(let i=0;i<3;i++){let q=(g.mn[i]-ax.p[i])/d[i],w=(g.mx[i]-ax.p[i])/d[i];if(q>w)[q,w]=[w,q];a=Math.max(a,q);b=Math.min(b,w)}if(a<=b&&a<bt&&g.n!='wall'&&g.n!='kshelf'&&g.n!='pshelf'&&!g.out){bt=a;best=g.n}}return best};
  S.press=(x,y,w)=>{S.key=[x,y,w,1]};
  const tex=(u,img)=>{const t=u||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);if(img){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);const p=v=>(v&(v-1))==0;if(g2||p(img.width)&&p(img.height)){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8)}else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}return t};
- const image=async s=>{const i=new Image,up=new Promise((y,n)=>{i.onload=y;i.onerror=n});i.src=s;/* decode() can wait forever in a background tab */await Promise.race([i.decode(),up.then(()=>new Promise(r=>setTimeout(r,1200)))]);return i}; S.image=image;S.phone=i=>{G.phonescr.t=[tex(null,i),null];G.phonescr.t[1]=G.phonescr.t[0]};
+ /* a dropped file on weak internet gets two more tries */
+ const again=async(f,k=2)=>{for(;;)try{return await f()}catch(e){if(!k--)throw e;await new Promise(r=>setTimeout(r,900))}},get=(u,f)=>again(async()=>{const r=await fetch(u);if(!r.ok)throw Error(u);return f(r)});
+ const image=s=>again(()=>image1(s)),image1=async s=>{const i=new Image,up=new Promise((y,n)=>{i.onload=y;i.onerror=n});i.src=s;/* decode() can wait forever in a background tab */await Promise.race([i.decode(),up.then(()=>new Promise(r=>setTimeout(r,1200)))]);return i}; S.image=image;S.phone=i=>{G.phonescr.t=[tex(null,i),null];G.phonescr.t[1]=G.phonescr.t[0]};
  /* a picture, canvas or video on a named screen */
  S.paint=(n,a,b)=>{const g=G[n];if(!g?.t)return;tex(g.t[0],a);tex(g.t[1],b||a)};
  S.video=null;
  let pr,L={},vt=0;
- S.load=async tick=>{if(!gl)throw 0; const b=await(await fetch('room/room.bin')).arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n;
+ S.load=async tick=>{if(!gl)throw 0; const raw=await get('room/room.pack',r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),n=new DataView(raw).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,n))),by=new Uint8Array(raw,4+n);
+  /* unpack: three byte planes per column, stored as differences (see build/pack.mjs) */
+  let at=0;const col=(m,put)=>{let p=0;for(let i=0;i<m;i++){const z=by[at+i]|by[at+m+i]<<8|by[at+2*m+i]<<16;p+=z&1?-(z+1)/2:z/2;put(i,p)}at+=3*m},P=new Float32Array(h.v*3),U=new Float32Array(h.v*2),I=new Uint32Array(h.t);
+  h.q.forEach(([lo,s],c)=>col(h.v,c<3?(i,v)=>P[i*3+c]=lo+v*s:(i,v)=>U[i*2+c-3]=lo+v*s));col(h.t,(i,v)=>I[i]=v);
   if(!g2&&!gl.getExtension('OES_element_index_uint'))throw 0;
   const vs=`attribute vec3 p;attribute vec2 u;uniform mat4 m;uniform mat3 r;uniform vec3 o,c;uniform vec4 k;uniform float s;varying vec2 v;void main(){vec3 q=p;if(k.w>0.&&p.z>.19&&abs(p.x-k.x)<k.z&&abs(p.y-k.y)<.15)q.z-=.085*k.w;float h=max(0.,p.z-1.5);q.x+=s*h*h;v=u;gl_Position=m*vec4(r*(q-c)+c+o,1.);}`,
    fs=`precision mediump float;uniform sampler2D a,b;uniform float l,d;varying vec2 v;void main(){vec3 c=mix(texture2D(a,v).rgb,texture2D(b,v).rgb,l);gl_FragColor=vec4(c*d,1.);}`;
   pr=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(pr,x)}gl.linkProgram(pr);gl.useProgram(pr);
   for(const q of['r','c','m','o','k','s','a','b','l','d'])L[q]=gl.getUniformLocation(pr,q);gl.uniform1i(L.a,0);gl.uniform1i(L.b,1);
   const buf=(t,d)=>{gl.bindBuffer(t,gl.createBuffer());gl.bufferData(t,d,gl.STATIC_DRAW)};
-  for(const[k,s,off]of[['p',3,o],['u',2,o+h.v*12]]){buf(gl.ARRAY_BUFFER,new Float32Array(b,off,h.v*s));const l=gl.getAttribLocation(pr,k);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0)}
-  buf(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(b,o+h.v*20,h.t));gl.enable(gl.DEPTH_TEST);
-  let c=0;await Promise.all(h.g.map(async g=>{G[g.n]=g;g.off=[0,0,0];g.to=[0,0,0];g.mid=g.mn.map((v,i)=>(v+g.mx[i])/2);g.turn=[0,0];g.b=1;if(!['phonescr','camscr','platescr'].includes(g.n)){const[x,y]=await Promise.all([0,1].map(i=>image(`room/${g.n}_${i}.webp`)));g.t=[tex(null,x),tex(null,y)]}tick(++c/h.g.length)}));
+  for(const[k,s,d]of[['p',3,P],['u',2,U]]){buf(gl.ARRAY_BUFFER,d);const l=gl.getAttribLocation(pr,k);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0)}
+  buf(gl.ELEMENT_ARRAY_BUFFER,I);gl.enable(gl.DEPTH_TEST);
+  let c=0;await Promise.all(h.g.map(async g=>{G[g.n]=g;g.off=[0,0,0];g.to=[0,0,0];g.mid=g.mn.map((v,i)=>(v+g.mx[i])/2);g.turn=[0,0];g.b=1;if(!['phonescr','camscr','platescr'].includes(g.n)){const x=tex(null,await image(`room/${g.n}_0.webp`));g.t=[x,x]}tick(++c/h.g.length/2)}));
+  /* the dark room is ready; the lamplight follows */
+  S.full=Promise.all(h.g.map(async g=>{if(!['phonescr','camscr','platescr'].includes(g.n))g.t[1]=tex(null,await image(`room/${g.n}_1.webp`));tick(++c/h.g.length/2)}));S.full.catch(()=>{});
   S.phone(await image('images/insight1.webp'));for(const n of['camscr','platescr'])if(!G[n].t){const c=document.createElement('canvas');c.width=c.height=2;G[n].t=[tex(null,c),tex(null,c)]}S.size();camera();requestAnimationFrame(frame)};
  let last=0;
  function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;const e=1-Math.exp(-dt*7);S.before?.(dt);if(S.idle)return;

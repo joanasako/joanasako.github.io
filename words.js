@@ -27,4 +27,10 @@ const KEEP=[
 {k:'What I do with it',g:['k_team'],name:'Seven pencils',t:'I hired seven people. Then I trained them.',p:'Writers, video editors and graphic designers, all at Appsolute. My job went from doing everything myself to making sure everyone else could do their best work.'},
 {k:'What I do with it',g:['k_tv'],name:'The TV with the big number',t:'From 100 views to 5 million.',p:'Ultimate Sports was already posting. I rewrote the messaging and captions for one kind of fan, and the next video hit 5 million views.'}];
 
+/* the product ledge: Joan's own digital products. Change a price or a link here and the site follows. */
+const PRODUCTS=[
+{g:['k_report'],name:'The Blind Spot Report',line:'A guide to getting inquiries from the content you already post.',price:'₦7,999',at:'Selar',link:'https://selar.com/7787i1i4hq',p:'For founders, business owners and creators who are already showing up online and want it to turn into clients.',l:['Your profile, and why people scroll past it','Your content, and why they engage but never reach out','Your call to action, and how to fix it']},
+{g:['k_tracker'],name:'The Glow Up Tracker',line:'Your business and your life, in one Google Sheet.',price:'₦5,000',at:'Selar',link:'https://selar.com/009307a102',p:'You log things once and it does the rest. The dashboard, progress bars and income totals update on their own.',l:['Goals across six parts of your life','Clients, outreach and content, from idea to published','Income and expenses, added up for you']},
+{g:['k_vault'],name:'The Valentine Sell Out Vault',line:'A content kit for Nigerian brands selling in February.',price:'₦10,000',at:'Selfany',link:'https://selfany.com/S3Y1W3CSMK',p:'Fresh angles written for Nigerian buyers, so you can sell in February without sounding generic or pushy.',l:['50 Valentine angles, with hooks and captions','Price menus and delivery templates','DM scripts that turn comments into orders']}];
+
 const SAY={home:'Scroll to walk through my studio, or click anything.',homeS:'Scroll to walk through. Drag to look around.'};
